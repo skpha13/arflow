@@ -9,7 +9,7 @@ from typing import Any, Callable, ParamSpec, TypeVar
 
 import yaml
 
-from src.config import get_settings
+from arflow.config import get_settings
 
 settings = get_settings()
 

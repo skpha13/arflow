@@ -9,8 +9,8 @@ find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
 find_package(pybind11 CONFIG REQUIRED)
 
 pybind11_add_module(_hello_cpp
-    src/cpp/hello.cpp
-    src/cpp/hello_bindings.cpp
+    arflow/cpp/hello.cpp
+    arflow/cpp/hello_bindings.cpp
 )
 
-install(TARGETS _hello_cpp DESTINATION src/hello_world_cpp)
+install(TARGETS _hello_cpp DESTINATION arflow/hello_world_cpp)

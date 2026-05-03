@@ -3,7 +3,7 @@ import random
 import numpy as np
 import torch
 
-from src.constants import SEED
+from arflow.constants import SEED
 
 
 def set_seeds(seed: int | None = None) -> None:

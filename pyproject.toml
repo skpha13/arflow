@@ -1,5 +1,5 @@
 [project]
-name = "python-template"
+name = "arflow"
 version = "0.1.0"
 description = "Add your description here"
 authors = [{name = "Adrian Mincu."}]
@@ -26,7 +26,7 @@ requires = ["scikit-build-core>=0.12.2", "pybind11>=3.0.4"]
 build-backend = "scikit_build_core.build"
 
 [tool.scikit-build]
-wheel.packages = ["src"]
+wheel.packages = ["arflow"]
 cmake.build-type = "Release"
 
 [tool.ruff]
@@ -35,7 +35,7 @@ line-length = 88
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "C", "W"]
 unfixable = ["F401"]
-exclude = ["__pycache__", "build", "dist", "src.egg-info"]
+exclude = ["__pycache__", "build", "dist", "arflow.egg-info"]
 
 [tool.ruff.format]
 line-ending = "auto"
@@ -44,7 +44,7 @@ line-ending = "auto"
 python-version = "3.12"
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["arflow", "tests"]
 pythonVersion = "3.12"
 # extension modules are backed by ``_hello_cpp.pyi`` only until the native module is built.
 reportMissingModuleSource = false

@@ -1,11 +1,11 @@
-from src.logging_config import logger
+from arflow.logging_config import logger
 
 
 def main() -> None:
-    logger.info("Hello from python-template!")
+    logger.info("Hello from arflow!")
 
     try:
-        from src.hello_world_cpp.hello_world import hello_world
+        from arflow.hello_world_cpp.hello_world import hello_world
 
         logger.info(hello_world())
     except ImportError:

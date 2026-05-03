@@ -1,0 +1,3 @@
+*.ipynb linguist-vendored
+d linguist-vendored
+scripts/rename_project.sh linguist-vendored

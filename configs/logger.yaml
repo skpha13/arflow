@@ -38,3 +38,12 @@ loggers:
     level: NOTSET
     handlers: [console, file]
     propagate: true
+
+  yfinance:
+    level: WARNING
+
+  peewee:
+    level: WARNING
+
+  matplotlib:
+    level: WARNING

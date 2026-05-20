@@ -7,6 +7,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "colorlog>=6.10.1",
+    "fastapi[standard]>=0.136.1",
     "matplotlib>=3.10.7",
     "numpy>=2.4.3",
     "pandas>=2.3.3",
@@ -49,6 +50,9 @@ python-version = "3.12"
 [tool.pytest.ini_options]
 log_cli = true
 log_cli_level = "INFO"
+
+[tool.fastapi]
+entrypoint = "arflow.fastapi.main:app"
 
 [dependency-groups]
 dev = [

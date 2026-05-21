@@ -12,3 +12,7 @@ class YFinanceConfig(BaseModel):
     rounding: bool = False
     threads: int = os.cpu_count() or 4
     timeout: float = 30.0
+
+
+class AppConfig(BaseModel):
+    download_max_workers: int

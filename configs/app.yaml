@@ -1,1 +1,12 @@
+arima:
+  n_periods: 20
+  max_workers: 4
+
+yfinance:
+  ticker: AAPL
+  start: 2024-04-01
+  end: 2026-01-01
+  keepna: false
+  rounding: false
+
 download_max_workers: 2

@@ -1,16 +1,15 @@
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, cast
 
-import numpy as np
 from fastapi import FastAPI, Request
 
-from arflow.data import download_apple_stock_data
+from arflow.arima.processors import ArimaProcessor
 from arflow.fastapi.types import TimeSeries
-from arflow.utils import load_app_configs, load_yfinance_config
+from arflow.utils.config_utils import load_app_configs
+from arflow.utils.data import download_apple_stock_data
 
-arima_config = load_yfinance_config()
 app_config = load_app_configs()
 
 
@@ -19,7 +18,21 @@ async def lifespan(app: FastAPI):
     app.state.download_executor = ThreadPoolExecutor(
         max_workers=app_config.download_max_workers,
     )
+
+    loop = asyncio.get_running_loop()
+    data = await loop.run_in_executor(
+        app.state.download_executor,
+        download_apple_stock_data,
+        app_config.yfinance,
+    )
+
+    app.state.arima_processor = ArimaProcessor(
+        timeseries=data,
+        config=app_config.arima,
+    )
+
     yield
+
     app.state.download_executor.shutdown(wait=True)
 
 
@@ -33,17 +46,5 @@ async def read_root() -> dict[str, Any]:
 
 @app.get("/timeseries")
 async def get_timeseries(request: Request) -> TimeSeries:
-    loop = asyncio.get_running_loop()
-
-    timeseries = await loop.run_in_executor(
-        request.app.state.download_executor,
-        download_apple_stock_data,
-        arima_config,
-    )
-    timeseries = np.asarray(timeseries).squeeze()
-
-    return TimeSeries(
-        arr=timeseries.tolist(),
-        dtype=str(timeseries.dtype),
-        shape=list(timeseries.shape),
-    )
+    processor = cast(ArimaProcessor, request.app.state.arima_processor)
+    return await processor.to_json()

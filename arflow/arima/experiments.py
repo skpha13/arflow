@@ -4,8 +4,8 @@ from statsmodels.tsa.statespace.tools import diff
 from statsmodels.tsa.stattools import acf, pacf
 
 from arflow.constants import PLOTS_DIR
-from arflow.data import download_apple_stock_data
-from arflow.utils import load_yfinance_config
+from arflow.utils.config_utils import load_yfinance_config
+from arflow.utils.data import download_apple_stock_data
 
 ARIMA_PLOT_DIR = PLOTS_DIR / "arima"
 ARIMA_PLOT_DIR.mkdir(parents=True, exist_ok=True)

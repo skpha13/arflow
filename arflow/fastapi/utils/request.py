@@ -1,8 +1,6 @@
-from typing import cast
-
 from fastapi import HTTPException, Request
 
-from arflow.arima.processors import ArimaProcessor, AutoArimaProcessor, Processor
+from arflow.arima.processors import Processor
 
 
 def get_processor(request: Request, is_auto: bool = False) -> Processor:
@@ -16,7 +14,5 @@ def get_processor(request: Request, is_auto: bool = False) -> Processor:
                 "The application may still be starting."
             ),
         )
-    if not is_auto:
-        return cast(ArimaProcessor, processor)
 
-    return cast(AutoArimaProcessor, processor)
+    return processor

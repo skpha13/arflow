@@ -46,7 +46,7 @@ class AutoArimaParams(BaseModel):
 
 class AutoArimaFitResponse(BaseModel):
     status: FitStatus
-    params: AutoArimaParams
+    params: ArimaParams
 
 
 class ErrorBody(BaseModel):

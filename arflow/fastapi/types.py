@@ -1,3 +1,5 @@
+import traceback
+
 import numpy as np
 from pydantic import BaseModel
 
@@ -15,4 +17,24 @@ class TimeSeries(BaseModel):
             arr=arr.tolist(),
             dtype=str(arr.dtype),
             shape=list(arr.shape),
+        )
+
+
+class ErrorBody(BaseModel):
+    error: str
+    message: str
+    traceback: str
+
+    @classmethod
+    def from_exception(cls, exc: Exception) -> "ErrorBody":
+        error = type(exc).__name__
+        message = str(exc)
+        traceback_msg = "".join(
+            traceback.format_exception(type(exc), exc, exc.__traceback__)
+        )
+
+        return ErrorBody(
+            error=error,
+            message=message,
+            traceback=traceback_msg,
         )

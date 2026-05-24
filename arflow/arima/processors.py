@@ -11,6 +11,7 @@ from arflow.arima.store import ArimaStore
 from arflow.fastapi.types import TimeSeries
 from arflow.logging_config import log_performance
 from arflow.types import ArimaConfig
+from arflow.utils.exceptions import ArimaNotFittedError, InvalidArimaParametersError
 from arflow.utils.multithreading import run_in_background
 
 
@@ -96,7 +97,7 @@ class ArimaProcessor(Processor):
         q = kwargs.get("q")
 
         if p is None or d is None or q is None:
-            raise ValueError(
+            raise InvalidArimaParametersError(
                 f"ARIMA parameters (p, d, q) must all be provided and non-None. "
                 f"Provided values: p={p}, d={d}, q={q}"
             )
@@ -110,10 +111,11 @@ class ArimaProcessor(Processor):
 
     @log_performance()
     async def predict(self) -> TimeSeries:
-        assert self.arima is not None, (
-            "ARIMA model has not been fitted. "
-            "Please call 'fit' before calling 'predict'."
-        )
+        if self.arima is None:
+            raise ArimaNotFittedError(
+                "ARIMA model has not been fitted. "
+                "Please call 'fit' before calling 'predict'."
+            )
 
         prediction = await run_in_background(
             self.executor, self.arima.predict, n_periods=self.store.n_periods

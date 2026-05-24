@@ -10,19 +10,21 @@ from statsmodels.tsa.stattools import acf, pacf
 from arflow.arima.store import ArimaStore
 from arflow.fastapi.types import TimeSeries
 from arflow.logging_config import log_performance
-from arflow.types import ArimaConfig
+from arflow.types import ArimaConfig, ArimaSharedConfig, AutoArimaConfig
 from arflow.utils.exceptions import ArimaNotFittedError, InvalidArimaParametersError
 from arflow.utils.multithreading import run_in_background
 
 
 class Processor(ABC):
-    def __init__(
-        self, timeseries: np.ndarray, n_periods: int, max_workers: int = 4
-    ) -> None:
-        self.store = ArimaStore(data=timeseries, n_periods=n_periods)
+    def __init__(self, timeseries: np.ndarray, config: ArimaSharedConfig) -> None:
+        self.config = config
+
+        self.store = ArimaStore(data=timeseries, n_periods=self.config.n_periods)
         self.executor = ThreadPoolExecutor(
-            max_workers=max_workers,
+            max_workers=self.config.max_workers,
         )
+
+        self.arima: ARIMA | None = None
 
     @log_performance()
     async def to_json(self) -> TimeSeries:
@@ -83,12 +85,8 @@ class ArimaProcessor(Processor):
     def __init__(self, timeseries: np.ndarray, config: ArimaConfig) -> None:
         super().__init__(
             timeseries=timeseries,
-            n_periods=config.n_periods,
-            max_workers=config.max_workers,
+            config=config,
         )
-
-        self.config = config
-        self.arima: ARIMA | None = None
 
     @log_performance(log_args=["args", "kwargs"])
     async def fit(self, *args, **kwargs) -> Self:
@@ -125,5 +123,19 @@ class ArimaProcessor(Processor):
         return TimeSeries.from_array(prediction)
 
 
-class PmdarimaProcessor(Processor):
-    pass
+class AutoArimaProcessor(Processor):
+    def __init__(self, timeseries: np.ndarray, config: AutoArimaConfig) -> None:
+        super().__init__(
+            timeseries=timeseries,
+            config=config,
+        )
+
+    async def fit(self, *args, **kwargs) -> Self:
+        raise NotImplementedError(
+            "The 'fit' method must be implemented in the subclass of ProceesorBase."
+        )
+
+    async def predict(self) -> TimeSeries:
+        raise NotImplementedError(
+            "The 'predict' method must be implemented in the subclass of ProceesorBase."
+        )

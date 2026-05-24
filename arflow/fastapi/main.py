@@ -1,13 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from arflow.arima.processors import ArimaProcessor
-from arflow.fastapi.types import ErrorBody, TimeSeries
-from arflow.fastapi.utils.request import get_processor
+from arflow.arima.processors import ArimaProcessor, AutoArimaProcessor
+from arflow.fastapi.routers import arima, auto_arima
+from arflow.fastapi.types import ErrorBody
 from arflow.logging_config import logger
 from arflow.utils.config_utils import load_app_configs
 from arflow.utils.data import download_apple_stock_data
@@ -33,6 +32,10 @@ async def lifespan(app: FastAPI):
         timeseries=data,
         config=app_config.arima,
     )
+    app.state.auto_arima_processor = AutoArimaProcessor(
+        timeseries=data,
+        config=app_config.auto_arima,
+    )
 
     yield
 
@@ -40,6 +43,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(arima.router)
+app.include_router(auto_arima.router)
 
 
 @app.exception_handler(ArflowError)
@@ -55,54 +60,3 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
     return JSONResponse(
         status_code=500, content=ErrorBody.from_exception(exc).model_dump(mode="json")
     )
-
-
-@app.get("/")
-async def read_root() -> dict[str, Any]:
-    return {"Hello": "World"}
-
-
-@app.get("/timeseries")
-async def get_timeseries(request: Request) -> TimeSeries:
-    processor = get_processor(request)
-    return await processor.to_json()
-
-
-@app.post("/timeseries/diff")
-async def post_timeseries_diff(request: Request) -> TimeSeries:
-    processor = get_processor(request)
-    await processor.diff()
-    return await processor.to_json()
-
-
-@app.get("/timeseries/acf")
-async def get_timeseries_acf(request: Request) -> TimeSeries:
-    processor = get_processor(request)
-    return await processor.acf()
-
-
-@app.get("/timeseries/pacf")
-async def get_timeseries_pacf(request: Request) -> TimeSeries:
-    processor = get_processor(request)
-    return await processor.pacf()
-
-
-@app.post("/timeseries/fit")
-async def post_fit_timeseries(
-    request: Request, p: int, d: int, q: int
-) -> dict[str, Any]:
-    processor = get_processor(request)
-    await processor.fit(p=p, d=d, q=q)
-    return {"status": "fitted", "order": [p, d, q]}
-
-
-@app.get("/timeseries/predict")
-async def get_predict_timeseries(request: Request) -> TimeSeries:
-    processor = get_processor(request)
-    return await processor.predict()
-
-
-@app.post("/timeseries/reset")
-async def post_reset_timeseries(request: Request) -> TimeSeries:
-    processor = get_processor(request)
-    return await processor.reset()

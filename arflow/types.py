@@ -14,13 +14,22 @@ class YFinanceConfig(BaseModel):
     timeout: float = 30.0
 
 
-class ArimaConfig(BaseModel):
+class ArimaSharedConfig(BaseModel):
     n_periods: int
     max_workers: int
 
 
+class ArimaConfig(ArimaSharedConfig):
+    pass
+
+
+class AutoArimaConfig(ArimaSharedConfig):
+    pass
+
+
 class AppConfig(BaseModel):
     arima: ArimaConfig
+    auto_arima: AutoArimaConfig
     yfinance: YFinanceConfig
 
     download_max_workers: int

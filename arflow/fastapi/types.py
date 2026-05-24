@@ -1,7 +1,10 @@
 import traceback
+from typing import Literal
 
 import numpy as np
 from pydantic import BaseModel
+
+FitStatus = Literal["fitted", "unfit"]
 
 
 class TimeSeries(BaseModel):
@@ -18,6 +21,17 @@ class TimeSeries(BaseModel):
             dtype=str(arr.dtype),
             shape=list(arr.shape),
         )
+
+
+class ArimaParams(BaseModel):
+    p: int
+    d: int
+    q: int
+
+
+class ArimaFitResponse(BaseModel):
+    status: FitStatus
+    order: ArimaParams
 
 
 class ErrorBody(BaseModel):

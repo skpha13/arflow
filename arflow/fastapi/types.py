@@ -31,7 +31,22 @@ class ArimaParams(BaseModel):
 
 class ArimaFitResponse(BaseModel):
     status: FitStatus
-    order: ArimaParams
+    params: ArimaParams
+
+
+class AutoArimaParams(BaseModel):
+    max_p: int = 5
+    max_d: int = 2
+    max_q: int = 5
+
+    maxiter: int = 50
+    stepwise: bool = False
+    random: bool = False
+
+
+class AutoArimaFitResponse(BaseModel):
+    status: FitStatus
+    params: AutoArimaParams
 
 
 class ErrorBody(BaseModel):

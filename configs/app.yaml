@@ -10,7 +10,7 @@ auto_arima:
 yfinance:
   ticker: AAPL
   start: 2024-04-01
-  end: 2026-01-01
+  end: 2026-04-02
   keepna: false
   rounding: false
 

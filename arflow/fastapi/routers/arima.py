@@ -13,10 +13,12 @@ async def post_fit_timeseries(
     arima_params: ArimaParams,
 ) -> ArimaFitResponse:
     processor = get_processor(request)
-    await processor.fit(p=arima_params.p, d=arima_params.d, q=arima_params.q)
+
+    await processor.fit(**arima_params.model_dump())
+
     return ArimaFitResponse(
         status="fitted",
-        order=ArimaParams(
+        params=ArimaParams(
             p=arima_params.p,
             d=arima_params.d,
             q=arima_params.q,

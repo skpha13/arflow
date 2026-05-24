@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Self
 
 import numpy as np
-from pmdarima.arima import ARIMA
+from pmdarima.arima import ARIMA, AutoARIMA
 from statsmodels.tsa.statespace.tools import diff
 from statsmodels.tsa.stattools import acf, pacf
 
@@ -24,7 +24,7 @@ class Processor(ABC):
             max_workers=self.config.max_workers,
         )
 
-        self.arima: ARIMA | None = None
+        self.arima = None
 
     @log_performance()
     async def to_json(self) -> TimeSeries:
@@ -37,7 +37,9 @@ class Processor(ABC):
     async def diff(self) -> Self:
         arr = await run_in_background(self.executor, self.store.get)
         diff_arr = await run_in_background(self.executor, diff, arr)
+
         self.store.update(arr=diff_arr)
+        self.arima = None
 
         return self
 
@@ -68,16 +70,27 @@ class Processor(ABC):
         await run_in_background(self.executor, self.store.reset)
         return await self.to_json()
 
+    @log_performance()
+    async def predict(self) -> TimeSeries:
+        if self.arima is None:
+            raise ArimaNotFittedError(
+                "ARIMA model has not been fitted. "
+                "Please call 'fit' before calling 'predict'."
+            )
+
+        prediction = await run_in_background(
+            self.executor,
+            self.arima.predict,
+            n_periods=self.store.n_periods,
+        )
+        prediction = np.asarray(prediction).squeeze()
+
+        return TimeSeries.from_array(prediction)
+
     @abstractmethod
     async def fit(self, *args, **kwargs) -> Self:
         raise NotImplementedError(
             "The 'fit' method must be implemented in the subclass of ProceesorBase."
-        )
-
-    @abstractmethod
-    async def predict(self) -> TimeSeries:
-        raise NotImplementedError(
-            "The 'predict' method must be implemented in the subclass of ProceesorBase."
         )
 
 
@@ -107,21 +120,6 @@ class ArimaProcessor(Processor):
 
         return self
 
-    @log_performance()
-    async def predict(self) -> TimeSeries:
-        if self.arima is None:
-            raise ArimaNotFittedError(
-                "ARIMA model has not been fitted. "
-                "Please call 'fit' before calling 'predict'."
-            )
-
-        prediction = await run_in_background(
-            self.executor, self.arima.predict, n_periods=self.store.n_periods
-        )
-        prediction = np.asarray(prediction).squeeze()
-
-        return TimeSeries.from_array(prediction)
-
 
 class AutoArimaProcessor(Processor):
     def __init__(self, timeseries: np.ndarray, config: AutoArimaConfig) -> None:
@@ -130,12 +128,13 @@ class AutoArimaProcessor(Processor):
             config=config,
         )
 
+    @log_performance(log_args=["args", "kwargs"])
     async def fit(self, *args, **kwargs) -> Self:
-        raise NotImplementedError(
-            "The 'fit' method must be implemented in the subclass of ProceesorBase."
-        )
+        timeseries = await run_in_background(self.executor, self.store.get)
 
-    async def predict(self) -> TimeSeries:
-        raise NotImplementedError(
-            "The 'predict' method must be implemented in the subclass of ProceesorBase."
+        self.arima = AutoARIMA(
+            error_action="raise", with_intercept=True, trace=1, **kwargs
         )
+        self.arima = await run_in_background(self.executor, self.arima.fit, timeseries)
+
+        return self

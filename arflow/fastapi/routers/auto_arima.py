@@ -1,7 +1,7 @@
 from fastapi import Request
 
 from arflow.fastapi.routers.shared import create_timeseries_router
-from arflow.fastapi.types import ArimaFitResponse, ArimaParams
+from arflow.fastapi.types import AutoArimaFitResponse, AutoArimaParams
 from arflow.fastapi.utils.request import get_processor
 
 router = create_timeseries_router(
@@ -12,10 +12,14 @@ router = create_timeseries_router(
 
 
 @router.post("/timeseries/fit")
-async def post_fit_timeseries(request: Request) -> ArimaFitResponse:
+async def post_fit_timeseries(
+    request: Request, auto_arima_params: AutoArimaParams
+) -> AutoArimaFitResponse:
     processor = get_processor(request, is_auto=True)
-    await processor.fit()
-    return ArimaFitResponse(
+
+    await processor.fit(**auto_arima_params.model_dump())
+
+    return AutoArimaFitResponse(
         status="fitted",
-        order=ArimaParams(p=0, d=0, q=0),
+        params=auto_arima_params,
     )

@@ -4,10 +4,11 @@ import numpy as np
 
 
 class ArimaStore:
-    def __init__(self, data: np.ndarray, k: int) -> None:
+    def __init__(self, data: np.ndarray, n_periods: int) -> None:
         self._lock = threading.Lock()
-        self.data = data[:-k].copy()
-        self.ground_truth = data[-k:].copy()
+        self.n_periods = n_periods
+        self.data = data[: -self.n_periods].copy()
+        self.ground_truth = data[-self.n_periods :].copy()
         self.ground_truth.flags.writeable = False
         self.initial_data = data.copy()
 

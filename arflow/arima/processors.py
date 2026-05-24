@@ -9,25 +9,28 @@ from statsmodels.tsa.stattools import acf, pacf
 
 from arflow.arima.store import ArimaStore
 from arflow.fastapi.types import TimeSeries
+from arflow.logging_config import log_performance
 from arflow.types import ArimaConfig
 from arflow.utils.multithreading import run_in_background
 
 
-class ProceesorBase(ABC):
+class Processor(ABC):
     def __init__(
         self, timeseries: np.ndarray, n_periods: int, max_workers: int = 4
     ) -> None:
-        self.store = ArimaStore(data=timeseries, k=n_periods)
+        self.store = ArimaStore(data=timeseries, n_periods=n_periods)
         self.executor = ThreadPoolExecutor(
             max_workers=max_workers,
         )
 
+    @log_performance()
     async def to_json(self) -> TimeSeries:
         arr = await run_in_background(self.executor, self.store.get)
         arr = np.asarray(arr).squeeze()
 
         return TimeSeries.from_array(arr)
 
+    @log_performance()
     async def diff(self) -> Self:
         arr = await run_in_background(self.executor, self.store.get)
         diff_arr = await run_in_background(self.executor, diff, arr)
@@ -35,6 +38,7 @@ class ProceesorBase(ABC):
 
         return self
 
+    @log_performance()
     async def acf(self) -> TimeSeries:
         arr = await run_in_background(self.executor, self.store.get)
         acf_arr = await run_in_background(self.executor, acf, arr)
@@ -42,6 +46,7 @@ class ProceesorBase(ABC):
 
         return TimeSeries.from_array(acf_arr)
 
+    @log_performance()
     async def pacf(self) -> TimeSeries:
         arr = await run_in_background(self.executor, self.store.get)
         pacf_arr = await run_in_background(self.executor, pacf, arr)
@@ -49,25 +54,31 @@ class ProceesorBase(ABC):
 
         return TimeSeries.from_array(pacf_arr)
 
+    @log_performance()
     def ground_truth(self) -> TimeSeries:
         gt = self.store.ground_truth
 
         return TimeSeries.from_array(gt)
 
+    @log_performance()
+    async def reset(self) -> TimeSeries:
+        await run_in_background(self.executor, self.store.reset)
+        return await self.to_json()
+
     @abstractmethod
-    def fit(self) -> Self:
+    async def fit(self, *args, **kwargs) -> Self:
         raise NotImplementedError(
             "The 'fit' method must be implemented in the subclass of ProceesorBase."
         )
 
     @abstractmethod
-    def predict(self) -> TimeSeries:
+    async def predict(self) -> TimeSeries:
         raise NotImplementedError(
             "The 'predict' method must be implemented in the subclass of ProceesorBase."
         )
 
 
-class ArimaProcessor(ProceesorBase):
+class ArimaProcessor(Processor):
     def __init__(self, timeseries: np.ndarray, config: ArimaConfig) -> None:
         super().__init__(
             timeseries=timeseries,
@@ -78,17 +89,39 @@ class ArimaProcessor(ProceesorBase):
         self.config = config
         self.arima: ARIMA | None = None
 
-    def fit(self) -> Self:
+    @log_performance(log_args=["args", "kwargs"])
+    async def fit(self, *args, **kwargs) -> Self:
+        p = kwargs.get("p")
+        d = kwargs.get("d")
+        q = kwargs.get("q")
+
+        if p is None or d is None or q is None:
+            raise ValueError(
+                f"ARIMA parameters (p, d, q) must all be provided and non-None. "
+                f"Provided values: p={p}, d={d}, q={q}"
+            )
+
+        timeseries = await run_in_background(self.executor, self.store.get)
+
+        self.arima = ARIMA((p, d, q))
+        self.arima = await run_in_background(self.executor, self.arima.fit, timeseries)
+
         return self
 
-    def predict(self) -> TimeSeries:
+    @log_performance()
+    async def predict(self) -> TimeSeries:
         assert self.arima is not None, (
             "ARIMA model has not been fitted. "
             "Please call 'fit' before calling 'predict'."
         )
 
-        return TimeSeries.from_array(self.store.get())
+        prediction = await run_in_background(
+            self.executor, self.arima.predict, n_periods=self.store.n_periods
+        )
+        prediction = np.asarray(prediction).squeeze()
+
+        return TimeSeries.from_array(prediction)
 
 
-class PmdarimaProcessor(ProceesorBase):
+class PmdarimaProcessor(Processor):
     pass

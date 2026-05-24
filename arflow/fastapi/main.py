@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from arflow.arima.processors import ArimaProcessor, AutoArimaProcessor
@@ -43,6 +44,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=app_config.cors_allow_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(arima.router)
 app.include_router(auto_arima.router)
 

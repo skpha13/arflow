@@ -133,7 +133,7 @@ class AutoArimaProcessor(Processor):
         timeseries = await run_in_background(self.executor, self.store.get)
 
         self.arima = AutoARIMA(
-            error_action="raise", with_intercept=True, trace=1, **kwargs
+            error_action="raise", with_intercept=True, trace=1, max_order=None, **kwargs
         )
         self.arima = await run_in_background(self.executor, self.arima.fit, timeseries)
 

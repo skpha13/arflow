@@ -33,3 +33,4 @@ class AppConfig(BaseModel):
     yfinance: YFinanceConfig
 
     download_max_workers: int
+    cors_allow_origins: list[str] = ["http://localhost:5173"]

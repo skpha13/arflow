@@ -10,7 +10,7 @@ class ArimaStore:
         self.data = data[: -self.n_periods].copy()
         self.ground_truth = data[-self.n_periods :].copy()
         self.ground_truth.flags.writeable = False
-        self.initial_data = data.copy()
+        self.initial_data = self.data.copy()
 
     def get(self) -> np.ndarray:
         with self._lock:
@@ -22,7 +22,7 @@ class ArimaStore:
 
     def update(self, arr: np.ndarray) -> None:
         with self._lock:
-            self.data = arr
+            self.data = arr.copy()
 
     def reset(self) -> None:
         with self._lock:

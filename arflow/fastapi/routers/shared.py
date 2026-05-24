@@ -46,4 +46,9 @@ def create_timeseries_router(
         processor = get_processor(request, is_auto=is_auto)
         return await processor.predict()
 
+    @router.get("/timeseries/ground_truth")
+    async def get_ground_truth_timeseries(request: Request) -> TimeSeries:
+        processor = get_processor(request, is_auto=is_auto)
+        return processor.ground_truth()
+
     return router

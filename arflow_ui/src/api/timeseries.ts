@@ -4,6 +4,7 @@ import type {
   ArimaParams,
   AutoArimaFitResponse,
   AutoArimaParams,
+  DurbinLevinsonResponse,
   TimeSeries,
 } from "../types/api";
 
@@ -18,6 +19,8 @@ export const fetchPredict = (n: Namespace) =>
   apiGet<TimeSeries>(ns(n, "/predict"));
 export const fetchGroundTruth = (n: Namespace) =>
   apiGet<TimeSeries>(ns(n, "/ground_truth"));
+export const fetchDurbinLevinson = (n: Namespace) =>
+  apiGet<DurbinLevinsonResponse>(ns(n, "/durbin-levinson"));
 
 export const postDiff = (n: Namespace) => apiPost<TimeSeries>(ns(n, "/diff"));
 export const postReset = (n: Namespace) => apiPost<TimeSeries>(ns(n, "/reset"));

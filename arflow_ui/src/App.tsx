@@ -1,4 +1,5 @@
 import { ComparisonDashboard } from "./components/ComparisonDashboard";
+import { DurbinLevinsonDashboard } from "./components/DurbinLevinsonDashboard";
 import { TimeseriesDashboard } from "./components/TimeseriesDashboard";
 
 export function App() {
@@ -11,6 +12,7 @@ export function App() {
       <main className="app__main">
         <TimeseriesDashboard />
         <ComparisonDashboard />
+        <DurbinLevinsonDashboard />
       </main>
     </div>
   );

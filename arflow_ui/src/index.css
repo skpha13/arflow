@@ -279,3 +279,38 @@ body {
   background: rgba(247, 118, 142, 0.1);
   color: var(--danger);
 }
+
+.dl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, monospace;
+  font-size: 12px;
+}
+
+.dl-table th,
+.dl-table td {
+  padding: 6px 16px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+
+.dl-table th {
+  color: var(--text-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+.dl-table__lag {
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.dl-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.dl-table tbody tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}

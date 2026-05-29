@@ -6,5 +6,6 @@ export const queryKeys = {
   pacf: (n: Namespace) => [n, "pacf"] as const,
   predict: (n: Namespace) => [n, "predict"] as const,
   groundTruth: (n: Namespace) => [n, "ground_truth"] as const,
+  durbinLevinson: (n: Namespace) => [n, "durbin_levinson"] as const,
   all: (n: Namespace) => [n] as const,
 };

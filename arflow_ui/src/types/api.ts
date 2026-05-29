@@ -31,6 +31,13 @@ export interface AutoArimaFitResponse {
   params: ArimaParams;
 }
 
+export interface DurbinLevinsonResponse {
+  lags: number[];
+  durbin_levinson: number[];
+  statsmodels_pacf: number[];
+  difference: number[];
+}
+
 export interface ErrorBody {
   error: string;
   message: string;

@@ -49,6 +49,13 @@ class AutoArimaFitResponse(BaseModel):
     params: ArimaParams
 
 
+class DurbinLevinsonResponse(BaseModel):
+    lags: list[int]
+    durbin_levinson: list[float]
+    statsmodels_pacf: list[float]
+    difference: list[float]
+
+
 class ErrorBody(BaseModel):
     error: str
     message: str

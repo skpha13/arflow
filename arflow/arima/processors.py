@@ -8,7 +8,7 @@ from statsmodels.tsa.statespace.tools import diff
 from statsmodels.tsa.stattools import acf, pacf
 
 from arflow.arima.store import ArimaStore
-from arflow.fastapi.types import TimeSeries
+from arflow.fastapi.types import DurbinLevinsonResponse, TimeSeries
 from arflow.logging_config import log_performance
 from arflow.types import ArimaConfig, ArimaSharedConfig, AutoArimaConfig
 from arflow.utils.exceptions import ArimaNotFittedError, InvalidArimaParametersError
@@ -86,6 +86,40 @@ class Processor(ABC):
         prediction = np.asarray(prediction).squeeze()
 
         return TimeSeries.from_array(prediction)
+
+    @log_performance(log_args=["nlags"])
+    async def durbin_levinson(self, nlags: int = 10) -> DurbinLevinsonResponse:
+        arr = await run_in_background(self.executor, self.store.get)
+
+        def compute() -> tuple[np.ndarray, np.ndarray]:
+            sample_acf_vals = acf(arr, nlags=nlags)[1:]
+
+            dl_pacf = np.zeros(nlags)
+            phi_matrix = np.zeros((nlags, nlags))
+
+            dl_pacf[0] = sample_acf_vals[0]
+            phi_matrix[0, 0] = sample_acf_vals[0]
+
+            for m in range(1, nlags):
+                num_sum = np.sum(phi_matrix[m - 1, :m] * sample_acf_vals[:m][::-1])
+                den_sum = np.sum(phi_matrix[m - 1, :m] * sample_acf_vals[:m])
+                dl_pacf[m] = (sample_acf_vals[m] - num_sum) / (1 - den_sum)
+                phi_matrix[m, m] = dl_pacf[m]
+                for j in range(m):
+                    phi_matrix[m, j] = phi_matrix[m - 1, j] - dl_pacf[m] * phi_matrix[m - 1, m - 1 - j]
+
+            sm_pacf_vals = pacf(arr, nlags=nlags)[1:]
+            return dl_pacf, sm_pacf_vals
+
+        dl_pacf, sm_pacf_vals = await run_in_background(self.executor, compute)
+        diff = dl_pacf - sm_pacf_vals
+
+        return DurbinLevinsonResponse(
+            lags=list(range(1, nlags + 1)),
+            durbin_levinson=dl_pacf.tolist(),
+            statsmodels_pacf=sm_pacf_vals.tolist(),
+            difference=diff.tolist(),
+        )
 
     @abstractmethod
     async def fit(self, *args, **kwargs) -> Self:

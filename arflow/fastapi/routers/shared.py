@@ -2,7 +2,7 @@ from enum import Enum
 
 from fastapi import APIRouter, Request
 
-from arflow.fastapi.types import TimeSeries
+from arflow.fastapi.types import DurbinLevinsonResponse, TimeSeries
 from arflow.fastapi.utils.request import get_processor
 
 
@@ -50,5 +50,10 @@ def create_timeseries_router(
     async def get_ground_truth_timeseries(request: Request) -> TimeSeries:
         processor = get_processor(request, is_auto=is_auto)
         return processor.ground_truth()
+
+    @router.get("/timeseries/durbin-levinson")
+    async def get_durbin_levinson(request: Request) -> DurbinLevinsonResponse:
+        processor = get_processor(request, is_auto=is_auto)
+        return await processor.durbin_levinson()
 
     return router

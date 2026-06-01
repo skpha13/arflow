@@ -92,22 +92,27 @@ class Processor(ABC):
         arr = await run_in_background(self.executor, self.store.get)
 
         def compute() -> tuple[np.ndarray, np.ndarray]:
-            sample_acf_vals = acf(arr, nlags=nlags)[1:]
+            acf_values = acf(arr, nlags=nlags)[1:]
 
             dl_pacf = np.zeros(nlags)
             phi_matrix = np.zeros((nlags, nlags))
 
-            dl_pacf[0] = sample_acf_vals[0]
-            phi_matrix[0, 0] = sample_acf_vals[0]
+            dl_pacf[0] = acf_values[0]
+            phi_matrix[0, 0] = acf_values[0]
 
-            for m in range(1, nlags):
-                num_sum = np.sum(phi_matrix[m - 1, :m] * sample_acf_vals[:m][::-1])
-                den_sum = np.sum(phi_matrix[m - 1, :m] * sample_acf_vals[:m])
-                dl_pacf[m] = (sample_acf_vals[m] - num_sum) / (1 - den_sum)
-                phi_matrix[m, m] = dl_pacf[m]
-                for j in range(m):
-                    phi_matrix[m, j] = (
-                        phi_matrix[m - 1, j] - dl_pacf[m] * phi_matrix[m - 1, m - 1 - j]
+            for lag in range(1, nlags):
+                numerator_sum = np.sum(
+                    phi_matrix[lag - 1, :lag] * acf_values[:lag][::-1]
+                )
+                denominator_sum = np.sum(phi_matrix[lag - 1, :lag] * acf_values[:lag])
+
+                dl_pacf[lag] = (acf_values[lag] - numerator_sum) / (1 - denominator_sum)
+                phi_matrix[lag, lag] = dl_pacf[lag]
+
+                for j in range(lag):
+                    phi_matrix[lag, j] = (
+                        phi_matrix[lag - 1, j]
+                        - dl_pacf[lag] * phi_matrix[lag - 1, lag - 1 - j]
                     )
 
             sm_pacf_vals = pacf(arr, nlags=nlags)[1:]

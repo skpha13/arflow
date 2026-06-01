@@ -106,10 +106,12 @@ class Processor(ABC):
                 dl_pacf[m] = (sample_acf_vals[m] - num_sum) / (1 - den_sum)
                 phi_matrix[m, m] = dl_pacf[m]
                 for j in range(m):
-                    phi_matrix[m, j] = phi_matrix[m - 1, j] - dl_pacf[m] * phi_matrix[m - 1, m - 1 - j]
+                    phi_matrix[m, j] = (
+                        phi_matrix[m - 1, j] - dl_pacf[m] * phi_matrix[m - 1, m - 1 - j]
+                    )
 
             sm_pacf_vals = pacf(arr, nlags=nlags)[1:]
-            return dl_pacf, sm_pacf_vals
+            return dl_pacf, np.array(sm_pacf_vals)
 
         dl_pacf, sm_pacf_vals = await run_in_background(self.executor, compute)
         diff = dl_pacf - sm_pacf_vals

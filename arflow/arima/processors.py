@@ -4,6 +4,7 @@ from typing import Self
 
 import numpy as np
 from pmdarima.arima import ARIMA, AutoARIMA
+from statsmodels.tsa.arima_process import arma_generate_sample
 from statsmodels.tsa.statespace.tools import diff
 from statsmodels.tsa.stattools import acf, pacf
 
@@ -88,8 +89,19 @@ class Processor(ABC):
         return TimeSeries.from_array(prediction)
 
     @log_performance(log_args=["nlags"])
-    async def durbin_levinson(self, nlags: int = 10) -> DurbinLevinsonResponse:
-        arr = await run_in_background(self.executor, self.store.get)
+    async def durbin_levinson(
+        self,
+        nlags: int = 10,
+    ) -> DurbinLevinsonResponse:
+        ar_poly = np.r_[1, -np.asarray((1, -0.9))]
+        arr = await run_in_background(
+            self.executor,
+            arma_generate_sample,
+            ar_poly,
+            np.array([1.0]),
+            200,
+            42,
+        )
 
         def compute() -> tuple[np.ndarray, np.ndarray]:
             acf_values = acf(arr, nlags=nlags)[1:]

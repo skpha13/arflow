@@ -12,6 +12,8 @@ from statsmodels.stats.anova import anova_lm
 
 from arflow.constants import PLOTS_DIR, SEED
 from arflow.logging_config import log_performance, logger
+from arflow.utils.plots import plot_qq, plot_residuals_histogram
+from arflow.utils.stats import check_normality
 
 ANOVA_PLOT_DIR = PLOTS_DIR / "anova"
 ANOVA_PLOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -42,11 +44,6 @@ def bartlett_test_custom(groups: list[np.ndarray]) -> tuple[float, float]:
 
     p_value = stats.chi2.sf(B, df=k - 1)
     return float(B), float(p_value)
-
-
-def check_normality(residuals: np.ndarray) -> tuple[float, float]:
-    w, p = stats.shapiro(residuals)
-    return float(w), float(p)
 
 
 @log_performance()
@@ -172,52 +169,6 @@ def plot_interaction(data: pd.DataFrame, filename: str) -> None:
     logger.info(f"saved {ANOVA_PLOT_DIR / filename}")
 
 
-def plot_residuals_histogram(residuals: np.ndarray, filename: str) -> None:
-    plt.figure(figsize=(10, 5))
-    plt.hist(
-        residuals,
-        bins=30,
-        edgecolor="black",
-        color="steelblue",
-        alpha=0.7,
-        density=True,
-    )
-
-    x_range = np.linspace(residuals.min(), residuals.max(), 200)
-    mu, sigma = residuals.mean(), residuals.std()
-    plt.plot(
-        x_range,
-        stats.norm.pdf(x_range, mu, sigma),
-        color="tomato",
-        linewidth=2,
-        label="Normal fit",
-    )
-
-    plt.xlabel("Residual")
-    plt.ylabel("Density")
-    plt.title("Distribution of ANOVA Residuals")
-    plt.legend()
-    plt.tight_layout()
-    plt.savefig(ANOVA_PLOT_DIR / filename)
-    plt.close()
-    logger.info(f"saved {ANOVA_PLOT_DIR / filename}")
-
-
-def plot_qq(residuals: np.ndarray, filename: str) -> None:
-    plt.figure(figsize=(10, 5))
-    (osm, osr), (slope, intercept, _) = stats.probplot(residuals, dist="norm")
-    plt.scatter(osm, osr, color="steelblue", alpha=0.6, s=20)
-    x_line = np.array([min(osm), max(osm)])
-    plt.plot(x_line, slope * x_line + intercept, color="tomato", linewidth=2)
-    plt.xlabel("Theoretical Quantiles")
-    plt.ylabel("Sample Quantiles")
-    plt.title("Q-Q Plot of ANOVA Residuals")
-    plt.tight_layout()
-    plt.savefig(ANOVA_PLOT_DIR / filename)
-    plt.close()
-    logger.info(f"saved {ANOVA_PLOT_DIR / filename}")
-
-
 def plot_permutation_distribution(
     perm_diffs: np.ndarray,
     observed_diff: float,
@@ -296,8 +247,8 @@ def main() -> None:
     if p_scipy < 0.05:
         logger.warning(f"variance homogeneity violated (p={p_scipy:.6f})")
 
-    plot_residuals_histogram(residuals, "residuals_hist.pdf")
-    plot_qq(residuals, "qq_plot.pdf")
+    plot_residuals_histogram(residuals, ANOVA_PLOT_DIR, "residuals_hist.pdf", "Distribution of ANOVA Residuals")
+    plot_qq(residuals, ANOVA_PLOT_DIR, "qq_plot.pdf", "Q-Q Plot of ANOVA Residuals")
 
     species_posthoc = post_hoc_ttests(data, "species")
     logger.info(

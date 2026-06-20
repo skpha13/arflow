@@ -19,7 +19,10 @@ LR_PLOT_DIR.mkdir(parents=True, exist_ok=True)
 NUMERIC_COLS = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm"]
 CATEGORICAL_COLS = ["species", "sex"]
 TARGET = "body_mass_g"
-FORMULA = f"{TARGET} ~ bill_length_mm + bill_depth_mm + flipper_length_mm + C(species) + C(sex)"
+FORMULA = (
+    f"{TARGET} ~ bill_length_mm + bill_depth_mm",
+    " + flipper_length_mm + C(species) + C(sex)",
+)
 
 
 @log_performance()
@@ -70,7 +73,9 @@ def plot_correlation_matrix(data: pd.DataFrame, filename: str) -> None:
 
     for i in range(len(cols)):
         for j in range(len(cols)):
-            ax.text(j, i, f"{corr.iloc[i, j]:.2f}", ha="center", va="center", fontsize=9)
+            ax.text(
+                j, i, f"{corr.iloc[i, j]:.2f}", ha="center", va="center", fontsize=9
+            )
 
     ax.set_title("Numeric Feature Correlation Matrix (Penguins)")
     plt.tight_layout()
@@ -117,7 +122,9 @@ def plot_coefficients(model: RegressionResultsWrapper, filename: str) -> None:
     err_low = coef - ci[0]
     err_high = ci[1] - coef
 
-    colors = ["tomato" if p < 0.05 else "steelblue" for p in model.pvalues.drop("Intercept")]
+    colors = [
+        "tomato" if p < 0.05 else "steelblue" for p in model.pvalues.drop("Intercept")
+    ]
 
     plt.figure(figsize=(10, 5))
     plt.barh(
@@ -170,10 +177,14 @@ def main() -> None:
     logger.info(f"VIF:\n{vif_df.to_string(index=False)}")
     high_vif = vif_df[vif_df["vif"] > 10]
     if not high_vif.empty:
-        logger.warning(f"high multicollinearity (VIF > 10):\n{high_vif.to_string(index=False)}")
+        logger.warning(
+            f"high multicollinearity (VIF > 10):\n{high_vif.to_string(index=False)}"
+        )
 
     plot_residuals_vs_fitted(model, "residuals_vs_fitted.pdf")
-    plot_residuals_histogram(residuals, LR_PLOT_DIR, "residuals_hist.pdf", "Distribution of OLS Residuals")
+    plot_residuals_histogram(
+        residuals, LR_PLOT_DIR, "residuals_hist.pdf", "Distribution of OLS Residuals"
+    )
     plot_qq(residuals, LR_PLOT_DIR, "qq_plot.pdf", "Q-Q Plot of OLS Residuals")
     plot_scale_location(model, "scale_location.pdf")
     plot_coefficients(model, "coefficients.pdf")

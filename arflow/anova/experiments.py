@@ -247,7 +247,12 @@ def main() -> None:
     if p_scipy < 0.05:
         logger.warning(f"variance homogeneity violated (p={p_scipy:.6f})")
 
-    plot_residuals_histogram(residuals, ANOVA_PLOT_DIR, "residuals_hist.pdf", "Distribution of ANOVA Residuals")
+    plot_residuals_histogram(
+        residuals,
+        ANOVA_PLOT_DIR,
+        "residuals_hist.pdf",
+        "Distribution of ANOVA Residuals",
+    )
     plot_qq(residuals, ANOVA_PLOT_DIR, "qq_plot.pdf", "Q-Q Plot of ANOVA Residuals")
 
     species_posthoc = post_hoc_ttests(data, "species")

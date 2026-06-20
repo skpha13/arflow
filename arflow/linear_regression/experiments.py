@@ -103,7 +103,7 @@ def plot_scale_location(model: RegressionResultsWrapper, filename: str) -> None:
     plt.figure(figsize=(10, 5))
     plt.scatter(fitted, sqrt_abs_resid, color="steelblue", alpha=0.5, s=20)
     plt.xlabel("Fitted Values")
-    plt.ylabel("√|Standardized Residuals|")
+    plt.ylabel("Standardized Residuals")
     plt.title("Scale-Location Plot")
     plt.tight_layout()
     plt.savefig(LR_PLOT_DIR / filename)
@@ -150,7 +150,7 @@ def main() -> None:
     logger.info(f"ANOVA type II:\n{anova_table.to_string()}")
 
     logger.info(
-        f"goodness-of-fit: R²={model.rsquared:.4f}  adj-R²={model.rsquared_adj:.4f}"
+        f"goodness-of-fit: R^2={model.rsquared:.4f}  adj-R^2={model.rsquared_adj:.4f}"
         f"  F={model.fvalue:.4f}  F-p={model.f_pvalue:.6f}"
         f"  AIC={model.aic:.2f}  BIC={model.bic:.2f}"
     )

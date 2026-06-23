@@ -20,8 +20,8 @@ NUMERIC_COLS = ["bill_length_mm", "bill_depth_mm", "flipper_length_mm"]
 CATEGORICAL_COLS = ["species", "sex"]
 TARGET = "body_mass_g"
 FORMULA = (
-    f"{TARGET} ~ bill_length_mm + bill_depth_mm",
-    " + flipper_length_mm + C(species) + C(sex)",
+    f"{TARGET} ~ bill_length_mm + bill_depth_mm"
+    " + flipper_length_mm + C(species) + C(sex)"
 )
 
 
